@@ -256,7 +256,7 @@ button {
 }
 
 .play-layout {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(680px, 1fr) 360px;
@@ -265,7 +265,7 @@ button {
 
 .atlas-board {
   position: relative;
-  min-height: 500px;
+  min-height: clamp(440px, 52vh, 620px);
   border-radius: 18px;
   padding: 12px;
   overflow: hidden;
@@ -406,7 +406,7 @@ button {
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: 500px;
+  min-height: clamp(440px, 52vh, 620px);
   overflow: hidden;
   border-radius: 14px;
   border: 3px solid #ffffff;
@@ -511,15 +511,15 @@ button {
 .quiz-panel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   border-radius: 18px;
-  padding: 16px;
+  padding: 14px;
 }
 
 .country-card {
   position: relative;
-  min-height: 120px;
-  padding: 16px 124px 16px 18px;
+  min-height: 104px;
+  padding: 14px 110px 14px 16px;
   border: 2px solid color-mix(in srgb, var(--piece-color), white 60%);
   border-radius: 16px;
   background: color-mix(in srgb, var(--piece-color), white 82%);
@@ -534,15 +534,15 @@ button {
 .country-card strong {
   display: block;
   margin-top: 8px;
-  font-size: 2.1rem;
+  font-size: 1.85rem;
 }
 
 .mini-piece {
   position: absolute;
-  right: 16px;
-  top: 16px;
-  width: 96px;
-  height: 82px;
+  right: 14px;
+  top: 12px;
+  width: 86px;
+  height: 76px;
   display: grid;
   place-items: center;
 }
@@ -558,7 +558,7 @@ button {
 
 .question h2 {
   margin: 8px 0 0;
-  font-size: 1.45rem;
+  font-size: 1.32rem;
 }
 
 .answers {
@@ -570,13 +570,13 @@ button {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 74px;
-  padding: 0 18px;
+  min-height: 64px;
+  padding: 0 16px;
   border: 2px solid #c7d8e9;
   border-radius: 14px;
   background: #fff;
   color: #172136;
-  font-size: 1.18rem;
+  font-size: 1.08rem;
   font-weight: 900;
   text-align: left;
   box-shadow: 0 3px 0 #dce9f5;
@@ -634,12 +634,12 @@ button {
 
 .next-button {
   margin-top: auto;
-  min-height: 64px;
+  min-height: 58px;
   border-color: #16831f;
   color: #fff;
   background: linear-gradient(#42d83e, #13a01f);
   box-shadow: 0 6px 0 #087816;
-  font-size: 1.35rem;
+  font-size: 1.22rem;
 }
 
 .next-button:disabled {
@@ -799,6 +799,14 @@ button {
     padding: 18px;
   }
 
+  .play-layout {
+    order: 4;
+  }
+
+  .piece-tray {
+    order: 3;
+  }
+
   .top-bar,
   .mission-strip,
   .play-layout,
@@ -830,6 +838,33 @@ button {
     display: grid;
     grid-template-columns: minmax(260px, 0.85fr) 1.15fr;
     align-items: start;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .country-card {
+    min-height: 120px;
+    padding: 16px 124px 16px 18px;
+  }
+
+  .country-card strong {
+    font-size: 2.1rem;
+  }
+
+  .mini-piece {
+    right: 16px;
+    top: 16px;
+    width: 96px;
+    height: 82px;
+  }
+
+  .question h2 {
+    font-size: 1.45rem;
+  }
+
+  .answers button {
+    min-height: 74px;
+    font-size: 1.18rem;
   }
 
   .country-card,
@@ -885,24 +920,94 @@ button {
 
 @media (max-width: 640px) {
   .game-shell {
-    padding: 12px;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    gap: 10px;
+  }
+
+  .top-bar {
+    gap: 10px;
+  }
+
+  .brand {
+    gap: 10px;
+  }
+
+  .brand-globe {
+    width: 56px;
+    height: 56px;
+    border-width: 4px;
+    font-size: 27px;
+    box-shadow: 0 5px 0 #084a9f;
   }
 
   .brand h1 {
-    font-size: 2.5rem;
+    font-size: 2.25rem;
+    -webkit-text-stroke-width: 4px;
+  }
+
+  .brand p {
+    margin-top: 4px;
+    font-size: 0.9rem;
   }
 
   .stats {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-radius: 16px;
+  }
+
+  .stats div {
+    min-width: 0;
+    padding: 10px 6px;
   }
 
   .stats div + div {
-    border-left: 0;
-    border-top: 2px solid #d7e4f2;
+    border-left: 2px solid #d7e4f2;
+    border-top: 0;
+  }
+
+  .stats strong {
+    font-size: 1.12rem;
+  }
+
+  .stats span {
+    font-size: 0.78rem;
   }
 
   .top-actions {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px;
+    border-radius: 16px;
+  }
+
+  .top-actions button {
+    min-width: 0;
+    padding: 0 8px;
+    min-height: 50px;
+  }
+
+  .mission-strip {
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .mission-copy {
+    align-items: flex-start;
+  }
+
+  .mission-copy strong {
+    white-space: normal;
+    font-size: 1.05rem;
+  }
+
+  .round-track {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .progress-meter {
+    width: 100%;
   }
 
   .region-tabs,
@@ -910,10 +1015,71 @@ button {
     grid-template-columns: repeat(2, 1fr);
   }
 
+  .play-layout {
+    order: 4;
+  }
+
+  .piece-tray {
+    order: 3;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .piece-tray > div:first-child {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .piece-tray span {
+    margin-top: 0;
+    text-align: right;
+  }
+
   .atlas-board,
   .map-canvas,
   .globe-stage {
-    min-height: 360px;
+    min-height: min(70vh, 390px);
+  }
+
+  .map-toolbar {
+    left: 18px;
+    bottom: 18px;
+  }
+
+  .globe-hud {
+    left: 14px;
+    top: 14px;
+    max-width: 46%;
+    padding: 8px 10px;
+  }
+
+  .globe-target {
+    right: 14px;
+    top: 14px;
+    max-width: 46%;
+    padding: 9px 11px;
+    font-size: 0.9rem;
+    box-shadow: 0 0 0 5px rgba(117, 255, 84, 0.22);
+  }
+
+  .quiz-panel {
+    padding: 12px;
+  }
+
+  .country-card {
+    min-height: 104px;
+  }
+
+  .answers button {
+    min-height: 62px;
+    font-size: 1.02rem;
+  }
+
+  .piece-name {
+    font-size: 0.86rem;
+    white-space: normal;
+    line-height: 1.15;
   }
 
   .drop-zone {

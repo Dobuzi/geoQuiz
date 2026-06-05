@@ -7,3 +7,5 @@ Before making substantial visual changes, use the Product Design plugin's `get-c
 When implementing from a selected generated mock, treat that image as the source of truth for layout, component anatomy, density, spacing, color, typography, visible content, and hierarchy.
 
 Prototype preference: prioritize iPad touch operation for the world quiz game, including large tap targets, tap-to-select country pieces, globe tap placement, and pinch/drag globe controls.
+
+Prototype layout preference: check and tune the world quiz across iPhone, iPad portrait/landscape, and Mac desktop so the country tray, globe, and quiz remain reachable without horizontal overflow.
