@@ -50,19 +50,37 @@ function geometryRings(geometry) {
   return [];
 }
 
-export default function GlobeBoard({ countries, current, solvedIds, placedCorrectly, placedId, onPlaceCountry, zoom, setZoom }) {
+function safePointerCapture(element, pointerId) {
+  try {
+    element.setPointerCapture?.(pointerId);
+  } catch {
+    // Some touch stacks can end the active pointer before capture is available.
+  }
+}
+
+function safePointerRelease(element, pointerId) {
+  try {
+    element.releasePointerCapture?.(pointerId);
+  } catch {
+    // Ignore stale pointer releases after cancellation or synthetic test events.
+  }
+}
+
+export default function GlobeBoard({ countries, current, solvedIds, selectedPieceId, placedCorrectly, placedId, onPlaceCountry, zoom, setZoom }) {
   const hostRef = useRef(null);
   const onPlaceRef = useRef(onPlaceCountry);
   const currentRef = useRef(current);
   const solvedRef = useRef(solvedIds);
+  const selectedPieceRef = useRef(selectedPieceId);
   const zoomRef = useRef(zoom);
 
   useEffect(() => {
     onPlaceRef.current = onPlaceCountry;
     currentRef.current = current;
     solvedRef.current = solvedIds;
+    selectedPieceRef.current = selectedPieceId;
     zoomRef.current = zoom;
-  }, [current, onPlaceCountry, solvedIds, zoom]);
+  }, [current, onPlaceCountry, selectedPieceId, solvedIds, zoom]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -187,7 +205,9 @@ export default function GlobeBoard({ countries, current, solvedIds, placedCorrec
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-    const drag = { active: false, x: 0, y: 0, startX: 0, startY: 0 };
+    const drag = { active: false, pointerId: null, x: 0, y: 0, startX: 0, startY: 0, moved: false };
+    const pointers = new Map();
+    const pinch = { active: false, distance: 0, zoom: 1 };
     const scaleTarget = new THREE.Vector3(1, 1, 1);
     let frame = 0;
     let animationId = 0;
@@ -206,24 +226,55 @@ export default function GlobeBoard({ countries, current, solvedIds, placedCorrec
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
       const hit = raycaster.intersectObjects(markerMeshes, false)[0];
-      if (hit?.object?.userData.countryId) {
-        onPlaceRef.current(hit.object.userData.countryId);
-      }
+      const id = selectedPieceRef.current || hit?.object?.userData.countryId;
+      if (id) onPlaceRef.current(id);
+    }
+
+    function pointerDistance() {
+      const activePointers = [...pointers.values()];
+      if (activePointers.length < 2) return 0;
+      const [first, second] = activePointers;
+      return Math.hypot(first.x - second.x, first.y - second.y);
     }
 
     function onPointerDown(event) {
+      event.preventDefault();
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointers.size >= 2) {
+        pinch.active = true;
+        pinch.distance = pointerDistance();
+        pinch.zoom = zoomRef.current;
+        drag.active = false;
+        return;
+      }
       drag.active = true;
+      drag.pointerId = event.pointerId;
       drag.x = event.clientX;
       drag.y = event.clientY;
       drag.startX = event.clientX;
       drag.startY = event.clientY;
-      renderer.domElement.setPointerCapture?.(event.pointerId);
+      drag.moved = false;
+      safePointerCapture(renderer.domElement, event.pointerId);
     }
 
     function onPointerMove(event) {
+      if (!pointers.has(event.pointerId)) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pinch.active && pointers.size >= 2) {
+        const distance = pointerDistance();
+        if (pinch.distance > 0 && distance > 0) {
+          const next = THREE.MathUtils.clamp(pinch.zoom * (distance / pinch.distance), 0.86, 1.32);
+          setZoom(next);
+        }
+        return;
+      }
       if (!drag.active) return;
+      if (event.pointerId !== drag.pointerId) return;
       const dx = event.clientX - drag.x;
       const dy = event.clientY - drag.y;
+      if (Math.abs(event.clientX - drag.startX) > 6 || Math.abs(event.clientY - drag.startY) > 6) {
+        drag.moved = true;
+      }
       group.rotation.y += dx * 0.006;
       group.rotation.x = THREE.MathUtils.clamp(group.rotation.x + dy * 0.004, -0.85, 0.85);
       drag.x = event.clientX;
@@ -231,11 +282,25 @@ export default function GlobeBoard({ countries, current, solvedIds, placedCorrec
     }
 
     function onPointerUp(event) {
-      renderer.domElement.releasePointerCapture?.(event.pointerId);
-      if (Math.abs(event.clientX - drag.startX) < 4 && Math.abs(event.clientY - drag.startY) < 4) {
+      safePointerRelease(renderer.domElement, event.pointerId);
+      pointers.delete(event.pointerId);
+      if (pinch.active) {
+        pinch.active = pointers.size >= 2;
+        drag.active = false;
+        return;
+      }
+      if (!drag.moved && Math.abs(event.clientX - drag.startX) < 8 && Math.abs(event.clientY - drag.startY) < 8) {
         pick(event);
       }
       drag.active = false;
+      drag.pointerId = null;
+    }
+
+    function onPointerCancel(event) {
+      pointers.delete(event.pointerId);
+      drag.active = false;
+      drag.pointerId = null;
+      pinch.active = pointers.size >= 2;
     }
 
     function onWheel(event) {
@@ -265,6 +330,7 @@ export default function GlobeBoard({ countries, current, solvedIds, placedCorrec
         triangles: renderer.info.render.triangles,
         currentCountry: currentRef.current.id,
         rotationY: group.rotation.y,
+        zoom: zoomRef.current,
         frame,
       };
       host.dataset.renderFrame = String(frame);
@@ -272,6 +338,7 @@ export default function GlobeBoard({ countries, current, solvedIds, placedCorrec
       host.dataset.canvasHeight = String(renderer.domElement.height);
       host.dataset.currentCountry = currentRef.current.id;
       host.dataset.rotationY = String(group.rotation.y);
+      host.dataset.zoom = String(zoomRef.current);
       const targetScale = zoomRef.current;
       scaleTarget.set(targetScale, targetScale, targetScale);
       group.scale.lerp(scaleTarget, 0.08);
@@ -304,6 +371,7 @@ export default function GlobeBoard({ countries, current, solvedIds, placedCorrec
     renderer.domElement.addEventListener("pointerdown", onPointerDown);
     renderer.domElement.addEventListener("pointermove", onPointerMove);
     renderer.domElement.addEventListener("pointerup", onPointerUp);
+    renderer.domElement.addEventListener("pointercancel", onPointerCancel);
     renderer.domElement.addEventListener("wheel", onWheel, { passive: false });
     host.addEventListener("dragover", preventDefault);
     host.addEventListener("drop", onDrop);
@@ -314,6 +382,7 @@ export default function GlobeBoard({ countries, current, solvedIds, placedCorrec
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       renderer.domElement.removeEventListener("pointermove", onPointerMove);
       renderer.domElement.removeEventListener("pointerup", onPointerUp);
+      renderer.domElement.removeEventListener("pointercancel", onPointerCancel);
       renderer.domElement.removeEventListener("wheel", onWheel);
       host.removeEventListener("dragover", preventDefault);
       host.removeEventListener("drop", onDrop);

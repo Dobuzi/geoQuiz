@@ -182,10 +182,10 @@ function CountryShape({ country, className = "" }) {
   );
 }
 
-function CountryPiece({ country, placed, active, onDragStart, onClick }) {
+function CountryPiece({ country, placed, active, selected, onDragStart, onClick }) {
   return (
     <button
-      className={`country-piece ${placed ? "is-placed" : ""} ${active ? "is-active" : ""}`}
+      className={`country-piece ${placed ? "is-placed" : ""} ${active ? "is-active" : ""} ${selected ? "is-selected" : ""}`}
       draggable={!placed}
       onDragStart={(event) => onDragStart(event, country.id)}
       onClick={() => onClick(country.id)}
@@ -235,6 +235,7 @@ function buildAnswerOptions(country, round) {
 export function App() {
   const [round, setRound] = useState(0);
   const [placedId, setPlacedId] = useState(null);
+  const [selectedPieceId, setSelectedPieceId] = useState(null);
   const [answer, setAnswer] = useState(null);
   const [score, setScore] = useState(2450);
   const [streak, setStreak] = useState(5);
@@ -266,11 +267,19 @@ export function App() {
   }, []);
 
   function handleDragStart(event, id) {
+    setSelectedPieceId(id);
     event.dataTransfer.setData("countryId", id);
   }
 
   function handlePieceClick(id) {
+    setSelectedPieceId(id);
+    setPlacedId(null);
+    setAnswer(null);
+  }
+
+  function handlePlaceCountry(id) {
     setPlacedId(id);
+    setSelectedPieceId(id);
     setAnswer(null);
   }
 
@@ -288,6 +297,7 @@ export function App() {
   function nextRound() {
     setRound((value) => (value + 1) % countries.length);
     setPlacedId(null);
+    setSelectedPieceId(null);
     setAnswer(null);
     setHintVisible(false);
     setSeconds(difficulty === "쉬움" ? 110 : difficulty === "어려움" ? 65 : 88);
@@ -296,6 +306,7 @@ export function App() {
   function restart() {
     setRound(0);
     setPlacedId(null);
+    setSelectedPieceId(null);
     setAnswer(null);
     setScore(2450);
     setStreak(5);
@@ -373,9 +384,10 @@ export function App() {
               countries={countries}
               current={current}
               solvedIds={solvedIds}
+              selectedPieceId={selectedPieceId}
               placedCorrectly={placedCorrectly}
               placedId={placedId}
-              onPlaceCountry={handlePieceClick}
+              onPlaceCountry={handlePlaceCountry}
               zoom={zoom}
               setZoom={setZoom}
             />
@@ -415,7 +427,8 @@ export function App() {
           </div>
 
           <div className="feedback" aria-live="polite">
-            {!placedId && !answer && "수도를 먼저 맞히거나, 나라 조각을 지도 위 목표 위치에 놓아보세요."}
+            {!selectedPieceId && !placedId && !answer && "수도를 먼저 맞히거나, 나라 조각을 지도 위 목표 위치에 놓아보세요."}
+            {selectedPieceId && !placedId && !answer && `${countries.find((country) => country.id === selectedPieceId)?.name} 조각이 선택됐어요.`}
             {placedId && !placedCorrectly && "그 조각은 이번 미션의 나라가 아니에요. 다른 조각을 찾아보세요."}
             {placedCorrectly && !answer && "좋아요. 이제 수도를 골라보세요."}
             {answer && isCorrect && "정답입니다. 다음 문제로 넘어갈 수 있어요."}
@@ -433,7 +446,7 @@ export function App() {
       <section className="piece-tray" aria-label="드래그할 나라 조각">
         <div>
           <strong>나라 조각</strong>
-          <span>드래그하거나 클릭해서 지도에 올려보세요</span>
+          <span>탭해서 선택하고 지구본에 올려보세요</span>
         </div>
         <div className="pieces">
           {trayCountries.map((country) => (
@@ -444,6 +457,7 @@ export function App() {
               onClick={handlePieceClick}
               onDragStart={handleDragStart}
               placed={placedCorrectly && country.id === current.id}
+              selected={selectedPieceId === country.id}
             />
           ))}
         </div>
