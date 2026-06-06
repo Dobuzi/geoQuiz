@@ -222,6 +222,15 @@ function seededShuffle(values, seed) {
   return result;
 }
 
+function createShuffleSeed() {
+  const cryptoValue = window.crypto?.getRandomValues?.(new Uint32Array(1))?.[0] || 0;
+  return (Date.now() ^ cryptoValue ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
+}
+
+function createQuestionOrder() {
+  return seededShuffle(countries, createShuffleSeed());
+}
+
 function buildAnswerOptions(country, round) {
   const distractors = countries
     .filter((candidate) => candidate.id !== country.id && candidate.capital !== country.capital)
@@ -233,6 +242,7 @@ function buildAnswerOptions(country, round) {
 }
 
 export function App() {
+  const [questionCountries, setQuestionCountries] = useState(createQuestionOrder);
   const [round, setRound] = useState(0);
   const [placedId, setPlacedId] = useState(null);
   const [selectedPieceId, setSelectedPieceId] = useState(null);
@@ -246,8 +256,11 @@ export function App() {
   const [soundOn, setSoundOn] = useState(true);
   const [zoom, setZoom] = useState(1);
 
-  const current = countries[round % countries.length];
-  const solvedIds = useMemo(() => countries.slice(0, round).map((country) => country.id), [round]);
+  const current = questionCountries[round % questionCountries.length];
+  const solvedIds = useMemo(
+    () => questionCountries.slice(0, round).map((country) => country.id),
+    [questionCountries, round],
+  );
   const answerOptions = useMemo(() => buildAnswerOptions(current, round), [current, round]);
   const trayCountries = useMemo(() => {
     const extras = seededShuffle(
@@ -295,7 +308,7 @@ export function App() {
   }
 
   function nextRound() {
-    setRound((value) => (value + 1) % countries.length);
+    setRound((value) => (value + 1) % questionCountries.length);
     setPlacedId(null);
     setSelectedPieceId(null);
     setAnswer(null);
@@ -304,6 +317,7 @@ export function App() {
   }
 
   function restart() {
+    setQuestionCountries(createQuestionOrder());
     setRound(0);
     setPlacedId(null);
     setSelectedPieceId(null);
@@ -351,9 +365,9 @@ export function App() {
           <strong>{current.name} 조각을 지도에 놓고 수도를 선택하세요</strong>
         </div>
         <div className="round-track">
-          <span>라운드 {round + 1} / {countries.length}</span>
+          <span>라운드 {round + 1} / {questionCountries.length}</span>
           <div className="progress-meter" aria-hidden="true">
-            <span style={{ width: `${((round + 1) / countries.length) * 100}%` }} />
+            <span style={{ width: `${((round + 1) / questionCountries.length) * 100}%` }} />
           </div>
         </div>
         <label>
