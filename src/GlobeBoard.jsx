@@ -20,19 +20,28 @@ function latLonToVector3(lat, lon, radius) {
   );
 }
 
+function vectorToTextureUv(x, y, z, radius) {
+  const normalizedY = THREE.MathUtils.clamp(y / radius, -1, 1);
+  const lat = Math.asin(normalizedY);
+  const lon = Math.atan2(-z, x);
+  return {
+    u: (lon + Math.PI) / (Math.PI * 2),
+    v: (Math.PI / 2 - lat) / Math.PI,
+  };
+}
+
 function createGeoSphereGeometry(radius) {
   const geometry = new THREE.SphereGeometry(radius, 128, 96);
   const positions = geometry.attributes.position;
   const uvs = geometry.attributes.uv;
   for (let index = 0; index < positions.count; index += 1) {
-    const x = positions.getX(index) / radius;
-    const y = positions.getY(index) / radius;
-    const z = positions.getZ(index) / radius;
-    const lat = Math.asin(THREE.MathUtils.clamp(y, -1, 1));
-    const theta = Math.atan2(z, -x);
-    const u = (theta < 0 ? theta + Math.PI * 2 : theta) / (Math.PI * 2);
-    const v = (lat + Math.PI / 2) / Math.PI;
-    uvs.setXY(index, u, v);
+    const uv = vectorToTextureUv(
+      positions.getX(index),
+      positions.getY(index),
+      positions.getZ(index),
+      radius,
+    );
+    uvs.setXY(index, uv.u, uv.v);
   }
   uvs.needsUpdate = true;
   return geometry;

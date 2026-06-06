@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "generate:data": "node scripts/generate-quiz-data.mjs",
+    "check:globe": "node scripts/check-globe-alignment.mjs",
     "dev": "vite --host 127.0.0.1",
-    "prebuild": "npm run generate:data",
+    "prebuild": "npm run generate:data && npm run check:globe",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1"
   },
