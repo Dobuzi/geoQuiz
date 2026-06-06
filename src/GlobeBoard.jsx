@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { geoEquirectangular, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import worldAtlas from "world-atlas/countries-110m.json";
 
@@ -59,6 +60,60 @@ function geometryRings(geometry) {
   return [];
 }
 
+function createEarthTextureCanvas(countries) {
+  const width = 2048;
+  const height = 1024;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  const projection = geoEquirectangular()
+    .translate([width / 2, height / 2])
+    .scale(width / (2 * Math.PI));
+  const path = geoPath(projection, context);
+  const colorByTopoId = new Map(countries.map((country) => [country.topoId, country.color]));
+
+  const oceanGradient = context.createLinearGradient(0, 0, width, height);
+  oceanGradient.addColorStop(0, "#0b7fd7");
+  oceanGradient.addColorStop(0.45, "#17b4eb");
+  oceanGradient.addColorStop(1, "#0753b5");
+  context.fillStyle = oceanGradient;
+  context.fillRect(0, 0, width, height);
+
+  context.lineWidth = 1.5;
+  context.strokeStyle = "rgba(255, 255, 255, 0.2)";
+  for (let lon = -180; lon <= 180; lon += 30) {
+    context.beginPath();
+    path({ type: "LineString", coordinates: [[lon, -85], [lon, 85]] });
+    context.stroke();
+  }
+  for (let lat = -60; lat <= 60; lat += 30) {
+    context.beginPath();
+    path({ type: "LineString", coordinates: [[-180, lat], [180, lat]] });
+    context.stroke();
+  }
+
+  worldCountries.forEach((geo) => {
+    const topoId = String(geo.id).padStart(3, "0");
+    context.beginPath();
+    path(geo);
+    context.fillStyle = colorByTopoId.get(topoId) || "#65b84d";
+    context.globalAlpha = 0.88;
+    context.fill();
+  });
+
+  context.globalAlpha = 1;
+  context.lineWidth = 2;
+  context.strokeStyle = "rgba(255, 255, 255, 0.82)";
+  worldCountries.forEach((geo) => {
+    context.beginPath();
+    path(geo);
+    context.stroke();
+  });
+
+  return canvas;
+}
+
 function safePointerCapture(element, pointerId) {
   try {
     element.setPointerCapture?.(pointerId);
@@ -110,7 +165,7 @@ export default function GlobeBoard({ countries, current, solvedIds, selectedPiec
     group.rotation.x = -0.12;
     scene.add(group);
 
-    const texture = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}assets/earth-map-texture.png`);
+    const texture = new THREE.CanvasTexture(createEarthTextureCanvas(countries));
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 8;
     texture.wrapS = THREE.RepeatWrapping;
