@@ -167,9 +167,11 @@ export default function GlobeBoard({ countries, current, solvedIds, selectedPiec
 
     const texture = new THREE.CanvasTexture(createEarthTextureCanvas(countries));
     texture.colorSpace = THREE.SRGBColorSpace;
+    texture.flipY = false;
     texture.anisotropy = 8;
     texture.wrapS = THREE.RepeatWrapping;
     texture.wrapT = THREE.ClampToEdgeWrapping;
+    texture.needsUpdate = true;
 
     const globe = new THREE.Mesh(
       createGeoSphereGeometry(2.18),

@@ -33,6 +33,14 @@ function expectedUv(lat, lon) {
   };
 }
 
+function assertNorthIsTextureTop() {
+  const north = expectedUv(80, 0);
+  const south = expectedUv(-80, 0);
+  if (north.v >= south.v) {
+    failures.push(`texture orientation mismatch: north v=${north.v} south v=${south.v}`);
+  }
+}
+
 function rotationYForCoords(coords) {
   const point = latLonToVector3(coords.lat, coords.lon, 1);
   return Math.atan2(-point.x, point.z);
@@ -49,6 +57,8 @@ function rotateY(point, rotation) {
 }
 
 const failures = [];
+
+assertNorthIsTextureTop();
 
 for (const country of quizCountries) {
   const point = latLonToVector3(country.coords.lat, country.coords.lon);
@@ -70,4 +80,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`globe alignment ok: ${quizCountries.length} countries`);
+console.log(`globe alignment ok: ${quizCountries.length} countries, north-up texture`);
